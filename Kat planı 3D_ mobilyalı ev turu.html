@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kat planı 3D: mobilyalı ev turu</title>
+<meta name="claude:search" content="Bir apartman kat planının mobilyalı 3D modeli. Dört daire kuş bakışı incelenir veya içinde yürünerek gezilir.">
+<style>
+:root{--bg:#dfe6ea;--p:#ffffff;--t:#1c2b36;--a:#1f5f8b}
+@media(prefers-color-scheme:dark){:root{--bg:#152029;--p:#22313d;--t:#eef3f6;--a:#5aa9d6;color-scheme:dark}}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+.b{position:fixed;display:flex;gap:6px;flex-wrap:wrap;left:8px;right:8px}
+#top{top:calc(8px + env(safe-area-inset-top,0px))}
+#bot{bottom:calc(8px + env(safe-area-inset-bottom,0px));justify-content:space-between;align-items:end}
+button,select,#where{background:var(--p);color:var(--t);border:1px solid var(--a);border-radius:6px;padding:8px 12px;font:inherit}
+button.on{background:var(--a);color:#fff}
+#pad{display:none;grid-template-columns:repeat(3,48px);gap:4px}
+#pad button{height:44px;padding:0;user-select:none;touch-action:none}
+</style></head><body>
+<div class="b" id="top"><button id="o" class="on">Kuş bakışı</button><button id="w">İçinde gez</button><select id="d" aria-label="Daire"></select><select id="r" aria-label="Oda"></select></div>
+<div class="b" id="bot"><div id="where">Sürükleyerek döndürün, tekerlek veya iki parmakla yakınlaşın</div>
+<div id="pad"><i></i><button data-k="w" aria-label="İleri">▲</button><i></i><button data-k="a" aria-label="Sola">◀</button><button data-k="s" aria-label="Geri">▼</button><button data-k="d" aria-label="Sağa">▶</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const S=59,X=x=>(x-553)/S,Z=y=>(y-822)/S;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.05,200);
+sc.add(new THREE.HemisphereLight(0xffffff,0x8a7a66,.8));
+const sun=new THREE.DirectionalLight(0xfff2dd,.45);sun.position.set(6,14,8);sc.add(sun);
+const walls=new THREE.Group(),tops=new THREE.Group(),obs=[],M={};sc.add(walls,tops);
+const mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
+function box(x,y,z,w,h,d,c,g=sc){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);g.add(m);return m}
+let fx=false,fy=false;
+const mx=x=>fx?1106-x:x,my=y=>fy?1644-y:y;
+// mobilya: plan pikseli merkez, metre boyut
+const f=(px,py,w,d,h,c,y=0)=>box(X(mx(px)),y+h/2,Z(my(py)),w,h,d,c);
+const cyl=(px,py,r,h,c,y=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),mat(c));m.position.set(X(mx(px)),y+h/2,Z(my(py)));sc.add(m)};
+const floor=(x1,y1,x2,y2,c)=>f((x1+x2)/2,(y1+y2)/2,(x2-x1)/S,(y2-y1)/S,.02,c,-.02);
+// duvar: t 0 iç, 1 korkuluk, 2 pencere, 3 kapı/geçiş üstü
+function wall(x1,y1,x2,y2,t=0){
+ const a=X(mx(x1)),b=X(mx(x2)),c=Z(my(y1)),e=Z(my(y2)),w=Math.abs(b-a)+.12,d=Math.abs(e-c)+.12,x=(a+b)/2,z=(c+e)/2;
+ if(t==3){box(x,2.45,z,w-.12||.12,.7,d,0xf1ede6,tops);return}
+ if(t==0)box(x,1.4,z,w,2.8,d,0xf1ede6,walls);
+ if(t==1)box(x,.55,z,w,1.1,d,0x52606b,walls);
+ if(t==2){box(x,.45,z,w,.9,d,0xf1ede6,walls);box(x,2.5,z,w,.6,d,0xf1ede6,tops);const g=box(x,1.55,z,w-.05,1.3,d-.05,0x9fd4f0,tops);g.material=new THREE.MeshLambertMaterial({color:0x9fd4f0,transparent:true,opacity:.35})}
+ obs.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+}
+function chair(x,y){f(x,y,.42,.42,.08,0x8a5a36,.42);f(x,y,.3,.3,.42,0x5b3b24)}
+function plant(x,y){cyl(x,y,.16,.35,0xb5643c);cyl(x,y,.26,.6,0x3f7d46,.35)}
+function flat(n){
+ const wood=0xc49a6c,tile=0xcfd8d6;
+ floor(290,150,551,417,wood);floor(115,235,290,483,tile);floor(290,417,372,483,tile);floor(372,417,448,661,0xd9c9a8);
+ floor(445,420,551,586,0xaac7d1);floor(115,483,372,661,wood);floor(188,661,448,820,wood);floor(112,145,286,235,0xa89f94);floor(115,661,188,820,0xa89f94);
+ [[112,145,283,145,1],[112,145,112,235,1],[283,145,290,235],[290,150,335,150],[335,150,505,150,2],[505,150,551,150],
+ [115,235,115,300],[115,300,115,370,2],[115,370,115,535],[115,535,115,610,2],[115,610,115,662],[115,662,115,820,1],
+ [115,235,170,235],[170,235,258,235,3],[258,235,290,235],[290,150,290,417],
+ [290,417,387,417],[387,417,434,417,3],[434,417,551,417],[372,417,372,428],[372,428,372,475,3],[372,475,372,507],[372,507,372,554,3],[372,554,372,661],
+ [115,483,372,483],[115,661,384,661],[384,661,431,661,3],[431,661,448,661],
+ [448,586,448,604],[448,604,448,651,3],[448,651,448,820],[445,417,445,428],[445,428,445,472,3],[445,472,445,525],
+ [447,525,447,534],[447,534,447,576,3],[447,576,447,586],[445,522,551,522],[447,586,551,586],
+ [188,661,188,698],[188,698,188,770,3],[188,770,188,820],[115,820,448,820],[551,150,551,586]].forEach(a=>wall(...a));
+ const sofa=[0x2f6f7a,0xa8483b,0x55684a,0x46557a][n];
+ // salon
+ f(420,215,1.9,1.4,.01,0xd8cbb5);f(420,170,2.3,.85,.42,sofa);f(420,158,2.3,.22,.85,sofa);f(357,170,.2,.85,.62,sofa);f(483,170,.2,.85,.62,sofa);
+ f(315,235,.8,1.2,.42,sofa);f(420,225,1.1,.6,.4,0x6b4429);f(420,370,1.8,.4,.45,0x6b4429);f(420,378,1.3,.07,.75,0x111418,.65);plant(525,180);plant(312,395);
+ // mutfak
+ f(133,345,.6,3,.9,0xe8e2d5);f(133,345,.62,3,.04,0x4a4f55,.9);f(135,262,.66,.66,1.8,0xbfc6cc);f(133,362,.4,.7,.02,0x99a2aa,.94);
+ f(135,458,.62,.62,.92,0x2b2f33);f(128,340,.35,2,.7,0xe8e2d5,1.55);
+ f(235,330,.8,1.2,.05,0xa5744a,.72);f(235,330,.1,.1,.72,0x5b3b24);chair(198,310);chair(198,350);chair(272,310);chair(272,350);
+ // yatak odası (çift)
+ f(175,575,2,1.6,.45,0x6b4429);f(175,575,1.9,1.5,.15,0xf7f7f4,.45);f(195,575,1.3,1.54,.04,sofa,.6);f(138,553,.35,.55,.12,0xffffff,.6);f(138,597,.35,.55,.12,0xffffff,.6);f(123,575,.1,1.7,1,0x5b3b24);
+ f(130,515,.4,.4,.5,0x8a5a36);f(300,640,1.7,.55,2.1,0xd9c2a0);
+ // çalışma / çocuk odası
+ f(250,795,2,.9,.4,0x8a5a36);f(250,795,1.9,.85,.15,0xf2c14e,.4);f(208,795,.35,.6,.12,0xffffff,.55);
+ f(370,802,1.2,.6,.05,0xa5744a,.72);f(370,802,1.1,.5,.72,0xe8e2d5);f(370,808,.6,.05,.35,0x111418,.77);chair(370,772);f(425,690,.5,1,1.9,0xd9c2a0);
+ // banyo
+ f(525,498,.85,.7,.08,0xf4f6f7);f(505,498,.04,.7,1.9,0xbfe3ee);f(535,447,.45,.4,.42,0xffffff);f(546,447,.14,.45,.8,0xffffff);f(468,510,.45,.4,.85,0xffffff);f(468,520,.45,.04,.6,0x9fd4f0,1.2);
+ // wc (alaturka), antre, balkonlar
+ f(525,556,.65,.55,.06,0xffffff);f(525,556,.45,.16,.07,0x555c63);f(493,577,.4,.28,.85,0xffffff);
+ f(382,615,.24,.7,1,0x6b4429);f(408,540,.8,2.6,.01,sofa);
+ cyl(150,190,.3,.04,0xffffff,.7);cyl(150,190,.04,.7,0x52606b);chair(185,190);plant(260,165);chair(145,720);plant(140,795);
+}
+for(let n=0;n<4;n++){fx=n%2==1;fy=n>1;flat(n)}
+fx=fy=false;
+floor(448,586,658,1058,0xbdb7ae);
+for(let i=0;i<11;i++)f(592,667+i*16,2.1,.26,.12+i*.14,0x9a948c);
+wall(525,660,655,660,1);wall(525,660,525,838,1);wall(525,850,655,850);wall(530,965,655,965);wall(655,850,655,965);wall(530,850,530,880);wall(530,930,530,965);
+f(530,905,.08,.85,2.2,0x8f9aa3);
+box(0,-.1,0,40,.1,40,0x8fa07e);box(0,-.04,Z(1550),22,.02,1.6,0x555a60);
+
+// oda listesi (sol üst daire pikselleri): ad, x1,y1,x2,y2, başlangıç x,y, bakış
+const rooms=[["Salon",290,150,551,417,410,385,0],["Mutfak",115,235,290,483,250,450,.4],["Yatak odası",115,483,372,661,345,530,1.9],["Çalışma odası",188,661,448,820,407,690,2.5],["Antre",372,417,448,661,410,640,0],["Banyo",445,420,551,522,463,450,-2],["WC",447,522,551,586,465,555,-1.57],["Balkon",112,145,290,235,230,205,1.57]];
+const dS=document.getElementById('d'),rS=document.getElementById('r');
+["Sol üst","Sağ üst","Sol alt","Sağ alt"].forEach((t,i)=>dS.add(new Option(t+" daire",i)));
+rooms.forEach((r,i)=>rS.add(new Option(r[0],i)));
+let walk=false,yaw=0,pit=0,th=0,ph=.75,dist=28;const pos={x:0,z:0},keys={};
+function mode(w){walk=w;walls.scale.y=w?1:.42;tops.visible=w;cam.fov=w?75:50;cam.updateProjectionMatrix();
+ document.getElementById('w').className=w?'on':'';document.getElementById('o').className=w?'':'on';
+ document.getElementById('pad').style.display=w?'grid':'none';
+ if(!w)document.getElementById('where').textContent='Sürükleyerek döndürün, tekerlek veya iki parmakla yakınlaşın'}
+function go(){const n=+dS.value,r=rooms[rS.value];let a=r[7];fx=n%2==1;fy=n>1;pos.x=X(mx(r[5]));pos.z=Z(my(r[6]));if(fx)a=-a;if(fy)a=Math.PI-a;yaw=a;pit=-.12;fx=fy=false;mode(true)}
+dS.onchange=rS.onchange=go;document.getElementById('w').onclick=go;document.getElementById('o').onclick=()=>mode(false);
+addEventListener('keydown',e=>{const k={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase();keys[k]=1;if(e.key.startsWith('Arrow')){e.preventDefault()}});
+addEventListener('keyup',e=>keys[{ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase()]=0);
+document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=0});
+const el=R.domElement,P=new Map();let pinch=0;
+const zoom=k=>dist=Math.max(6,Math.min(55,dist*k));
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY])};
+el.onpointerup=el.onpointercancel=e=>{P.delete(e.pointerId);pinch=0};
+el.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size==2){const[a,b]=[...P.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&!walk)zoom(pinch/q);pinch=q;return}
+ if(walk){yaw+=dx*.005;pit=Math.max(-1.2,Math.min(1.2,pit+dy*.004))}else{th-=dx*.006;ph=Math.max(.05,Math.min(1.35,ph-dy*.005))}};
+el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
+const free=(x,z)=>!obs.some(o=>x>o[0]-.18&&x<o[1]+.18&&z>o[2]-.18&&z<o[3]+.18);
+function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(innerWidth<innerHeight&&dist==28)dist=40}
+addEventListener('resize',size);size();mode(false);
+let last=0;
+R.setAnimationLoop(t=>{const dt=Math.min((t-last)/1000,.05);last=t;
+ if(walk){const fw=(keys.w||0)-(keys.s||0),sd=(keys.d||0)-(keys.a||0),v=2.2*dt,s=Math.sin(yaw),c=Math.cos(yaw);
+  const nx=pos.x+(s*fw+c*sd)*v,nz=pos.z+(-c*fw+s*sd)*v;
+  if(free(nx,pos.z))pos.x=nx;if(free(pos.x,nz))pos.z=nz;
+  cam.position.set(pos.x,1.6,pos.z);cam.lookAt(pos.x+s*Math.cos(pit),1.6+Math.sin(pit),pos.z-c*Math.cos(pit));
+  let px=pos.x*S+553,py=pos.z*S+822;const n=(px>553?1:0)+(py>822?2:0);if(px>553)px=1106-px;if(py>822)py=1644-py;
+  const r=rooms.find(r=>px>=r[1]&&px<=r[3]&&py>=r[2]&&py<=r[4]);
+  document.getElementById('where').textContent=r?dS.options[n].text+", "+r[0]:"Kat holü / dış alan";
+ }else{cam.position.set(dist*Math.sin(ph)*Math.sin(th),dist*Math.cos(ph),dist*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0)}
+ R.render(sc,cam)});
+</script></body></html>
